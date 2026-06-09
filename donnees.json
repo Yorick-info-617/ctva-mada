@@ -1,0 +1,75 @@
+{
+  "lignes": [
+    {
+      "id": "LIGNE-1780854017257",
+      "destination": "Antananarivo - Mahajanga",
+      "date": "2026-06-10",
+      "heure": "14:30",
+      "tarif": 60000,
+      "placesTotales": 18,
+      "placesDisponibles": 17
+    },
+    {
+      "id": "LIGNE-1780854028330",
+      "destination": "Antananarivo - Fianarantsoa",
+      "date": "2026-06-09",
+      "heure": "14:30",
+      "tarif": 70000,
+      "placesTotales": 18,
+      "placesDisponibles": 17
+    },
+    {
+      "id": "LIGNE-1780854037319",
+      "destination": "Antananarivo - Toliara",
+      "date": "2026-06-15",
+      "heure": "14:30",
+      "tarif": 80000,
+      "placesTotales": 18,
+      "placesDisponibles": 18
+    },
+    {
+      "id": "LIGNE-1780855601031",
+      "destination": "Antananarivo - Toamasina",
+      "date": "2026-06-03",
+      "heure": "14:30",
+      "tarif": 50000,
+      "placesTotales": 18,
+      "placesDisponibles": 17
+    }
+  ],
+  "billets": [
+    {
+      "numero": "BILT-412235",
+      "ligneId": "LIGNE-1780854017257",
+      "passager": "h",
+      "axe": "Antananarivo - Mahajanga",
+      "date": "2026-06-10",
+      "heure": "14:30",
+      "tarif": 60000,
+      "siege": 1,
+      "statut": "Confirmé"
+    },
+    {
+      "numero": "BILT-743243",
+      "ligneId": "LIGNE-1780855601031",
+      "passager": "h",
+      "axe": "Antananarivo - Toamasina",
+      "date": "2026-06-03",
+      "heure": "14:30",
+      "tarif": 50000,
+      "siege": 3,
+      "statut": "Confirmé"
+    },
+    {
+      "numero": "BILT-787652",
+      "ligneId": "LIGNE-1780854028330",
+      "passager": "ggggg",
+      "axe": "Antananarivo - Fianarantsoa",
+      "date": "2026-06-09",
+      "heure": "14:30",
+      "tarif": 70000,
+      "siege": 6,
+      "statut": "Confirmé"
+    }
+  ]
+}

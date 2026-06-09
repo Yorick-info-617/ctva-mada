@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTVA Yorick - Guichet Client</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; font-family: 'Segoe UI', sans-serif; }
+        .navbar-custom { background-color: #1a252f; border-bottom: 4px solid #dc3545; padding: 15px 0; }
+        .navbar-brand { font-weight: 800; font-size: 1.7rem; color: #fff !important; }
+        
+        /* Base de la carte destination sans couleur fixe en haut */
+        .card-destination { border: none; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s; background: #fff; }
+        .card-destination:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        
+        /* Styles pour les sièges */
+        .seat { width: 45px; height: 45px; margin: 6px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; border: none; transition: all 0.2s; }
+        .seat-dispo { background-color: #2ecc71; color: white; cursor: pointer; }
+        .seat-dispo:hover { background-color: #27ae60; transform: scale(1.05); }
+        .seat-selectionne { background-color: #ffc107; color: #2c3e50; box-shadow: 0 0 10px rgba(255,193,7,0.5); }
+        .seat-occupe { background-color: #e74c3c; color: white; cursor: not-allowed; opacity: 0.8; }
+        .seat-chauffeur { background-color: #34495e; color: white; cursor: not-allowed; }
+        .seat-couloir { background-color: transparent; cursor: default; pointer-events: none; }
+        .bus-layout { background: #eaeed5; border: 3px solid #bdc3c7; border-radius: 20px; padding: 20px; max-width: 320px; margin: 0 auto; box-shadow: inset 0 0 15px rgba(0,0,0,0.1); }
+        
+        /* Zone d'affichage du véhicule intermédiaire */
+        .zone-vehicule {
+            max-width: 480px;
+            margin: 25px auto;
+            text-align: center;
+            display: none; 
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .img-vehicule {
+            width: 100%;
+            height: auto;
+            max-height: 240px;
+            object-fit: contain; 
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 4px solid #fff;
+            background-color: #f1f5f9;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BARRE DE NAVIGATION -->
+    <nav class="navbar navbar-custom sticky-top shadow">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="fa-solid fa-bus text-warning me-2"></i> CTVA Yorick <span class="badge bg-danger ms-2 fs-6">Mada 🇲🇬</span>
+            </a>
+            <div class="ms-auto">
+                <a href="/admin.html" class="btn btn-warning btn-sm fw-bold px-3 text-dark rounded-pill shadow-sm">
+                    <i class="fa-solid fa-user-shield me-1"></i> Espace Direction
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SECTION 1 : CATALOGUE DES LIGNES -->
+    <div class="container my-5">
+        <div class="text-center mb-5">
+            <h1 class="display-5 fw-bold text-dark">Réservez Votre Ligne Nationale</h1>
+            <p class="text-muted fs-5">Choisissez votre prochaine destination à Madagascar et valisez votre place en direct.</p>
+            <div style="width: 80px; height: 3px; background: #ffc107; margin: 0 auto;"></div>
+        </div>
+
+        <div class="row g-4 justify-content-center" id="container-cartes-lignes">
+            <!-- Injecté dynamiquement par JS -->
+        </div>
+    </div>
+
+    <!-- ZONE INTERMÉDIAIRE : PHOTO DU BUS LOCAL ASSIGNÉ -->
+    <div class="container">
+        <div id="bloc-vehicule" class="zone-vehicule">
+            <span class="badge mb-2 text-white px-3 py-2 fw-bold shadow-sm" id="titre-vehicule-axe"></span>
+            <div class="position-relative">
+                <img id="photo-voiture-destination" src="" alt="Véhicule de transport" class="img-vehicule">
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 2 : MODULE DES SIÈGES -->
+    <div id="section-reservation-sieges" class="container my-5 d-none">
+        <div class="card border-0 shadow-lg p-4 rounded-4 bg-white">
+            <div class="text-center mb-4">
+                <h3 class="fw-bold text-dark"><i class="fa-solid fa-couch text-warning me-2"></i>Sélection Graphique des Sièges</h3>
+                <p class="text-muted small">Axe actif : <span id="info-ligne-active" class="fw-bold text-primary"></span></p>
+            </div>
+
+            <div class="row g-4 align-items-center">
+                <!-- Plan intérieur du Sprinter -->
+                <div class="col-md-6">
+                    <div class="bus-layout">
+                        <div class="d-flex justify-content-between mb-4 border-bottom pb-2">
+                            <button class="seat seat-chauffeur"><i class="fa-solid fa-steering-wheel"></i></button>
+                            <span class="text-muted align-self-center small fw-bold"><i class="fa-solid fa-arrow-up me-1"></i> AVANT DU BUS</span>
+                            <div style="width:45px"></div>
+                        </div>
+
+                        <div class="row g-0 justify-content-center" id="grille-interieure-sieges">
+                            <!-- Généré via JS -->
+                        </div>
+
+                        <div class="text-center mt-3 pt-2 border-top text-muted small fw-bold">ARRIÈRE DU BUS</div>
+                    </div>
+                </div>
+
+                <!-- Formulaire d'encaissement -->
+                <div class="col-md-6">
+                    <div class="p-3 border rounded-3 bg-light">
+                        <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-id-card text-secondary me-2"></i>Détails d'émission</h5>
+                        
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Nom du voyageur / Passager</label>
+                            <input type="text" id="nom-passager" class="form-control form-control-lg" placeholder="Saisir son nom complet..." required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Sièges retenus</label>
+                            <div id="affichage-sieges-choisis" class="text-muted small">Aucun siège sélectionné. Cliquez sur les numéros verts.</div>
+                        </div>
+
+                        <div class="card p-3 bg-white text-center mb-4 border-0 shadow-sm">
+                            <span class="text-muted small fw-bold">Montant global à payer</span>
+                            <h2 class="fw-black text-success m-0 mt-1 fw-bold" id="total-prix-vente">0 AR</h2>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button class="btn btn-outline-secondary w-100 fw-bold" onclick="annulerSelectionVente()">Annuler</button>
+                            </div>
+                            <div class="col-6">
+                                <button class="btn btn-warning w-100 fw-bold text-dark" onclick="validerEmettreBillet()">Confirmer et Émettre</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 3 : HISTORIQUE DES BILLETS -->
+    <div class="container my-5">
+        <div class="card card-destination p-4">
+            <h5 class="fw-bold text-dark mb-4"><i class="fa-solid fa-receipt text-warning me-2"></i> Derniers Billets Émis</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle m-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>N° Billet</th>
+                            <th>Passager</th>
+                            <th>Axe National</th>
+                            <th>Place</th>
+                            <th>Statut</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="guichet-billets-tbody">
+                        <tr><td colspan="6" class="text-center text-muted">Aucun passager enregistré.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        let catalogueLignes = [];
+        let ligneIdSelectionnee = null;
+        let listeSiegesChoisis = [];
+        let tarifLigneActive = 0;
+
+        const configDestinationsMada = {
+            "Antananarivo - Mahajanga": { image: "/images/2.jpg", couleur: "#0284c7" },
+            "Antananarivo - Fianarantsoa": { image: "/images/3.jpg", couleur: "#22c55e" },
+            "Antananarivo - Toliara": { image: "/images/4.jpg", couleur: "#a855f7" },
+            "Antananarivo - Toamasina": { image: "/images/1.jpg", couleur: "#ef4444" }
+        };
+
+        const couleurParDefaut = "#e2e8f0";
+
+        document.addEventListener('DOMContentLoaded', () => {
+            chargerCatalogueGuichet();
+            chargerBilletsEmis();
+        });
+
+        async function chargerCatalogueGuichet() {
+            try {
+                const res = await fetch('/api/lignes');
+                catalogueLignes = await res.json();
+                const container = document.getElementById('container-cartes-lignes');
+                container.innerHTML = '';
+
+                if(catalogueLignes.length === 0) {
+                    container.innerHTML = `<div class="col-12 text-center text-muted">Aucune ligne n'est actuellement disponible ou ouverte par la direction.</div>`;
+                    return;
+                }
+
+                catalogueLignes.forEach(l => {
+                    const config = configDestinationsMada[l.destination] || { couleur: couleurParDefaut };
+                    container.innerHTML += `
+                        <div class="col-md-4">
+                            <div class="card card-destination p-4 text-center" style="border-top: 6px solid ${config.couleur};">
+                                <span class="badge bg-success-subtle text-success ms-auto mb-2 px-2 py-1 fw-bold">${l.placesDisponibles} places</span>
+                                <h4 class="fw-bold text-dark mb-1">${l.destination}</h4>
+                                <p class="text-muted small mb-3"><i class="fa-regular fa-calendar me-1"></i> ${l.date} à ${l.heure}</p>
+                                <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded-3">
+                                    <h5 class="m-0 fw-bold" style="color: ${config.couleur};">${parseInt(l.tarif).toLocaleString()} AR</h5>
+                                    <button class="btn btn-sm fw-bold text-white px-3" style="background-color: ${config.couleur};" onclick="ouvrirModuleReservation('${l.id}')">Vendre Billet ></button>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function ouvrirModuleReservation(id) {
+            const ligne = catalogueLignes.find(l => l.id === id);
+            if (!ligne) return;
+
+            ligneIdSelectionnee = id;
+            tarifLigneActive = Math.round(ligne.tarif);
+            listeSiegesChoisis = [];
+            
+            document.getElementById('info-ligne-active').innerText = `${ligne.destination} (Départ ${ligne.date})`;
+            document.getElementById('total-prix-vente').innerText = "0 AR";
+            document.getElementById('affichage-sieges-choisis').innerText = "Aucun siège sélectionné. Cliquez sur les numéros verts.";
+            document.getElementById('nom-passager').value = '';
+
+            const blocVehicule = document.getElementById('bloc-vehicule');
+            const imgVehicule = document.getElementById('photo-voiture-destination');
+            const titreVehicule = document.getElementById('titre-vehicule-axe');
+
+            const config = configDestinationsMada[ligne.destination];
+
+            if (config) {
+                imgVehicule.src = config.image;
+                titreVehicule.innerText = `Véhicule de transport assigné : ${ligne.destination}`;
+                titreVehicule.style.backgroundColor = config.couleur;
+                imgVehicule.style.borderColor = config.couleur;
+                blocVehicule.style.display = "block"; 
+            } else {
+                blocVehicule.style.display = "none";
+            }
+
+            try {
+                const res = await fetch('/api/billets');
+                const tousLesBillets = await res.json();
+                const siegesOccupes = tousLesBillets.filter(b => b.ligneId === id).map(b => parseInt(b.siege));
+
+                genererGrilleSprinter(ligne.placesTotales, siegesOccupes);
+                document.getElementById('section-reservation-sieges').classList.remove('d-none');
+                document.getElementById('section-reservation-sieges').scrollIntoView({ behavior: 'smooth' });
+            } catch (err) { console.error(err); }
+        }
+
+        function genererGrilleSprinter(totalPlaces, siegesOccupes) {
+            const grille = document.getElementById('grille-interieure-sieges');
+            grille.innerHTML = '';
+
+            let planSieges = [];
+            if(totalPlaces <= 18) {
+                planSieges = [
+                    [1, 2, 'C', 3],
+                    [4, 5, 'C', 6],
+                    [7, 8, 'C', 9],
+                    [10, 11, 'C', 12],
+                    [13, 14, 'C', 15],
+                    [16, 17, 18, 'X'] 
+                ];
+            } else {
+                for(let i = 1; i <= totalPlaces; i++) { planSieges.push([i]); }
+            }
+
+            planSieges.forEach(rangee => {
+                const divRangee = document.createElement('div');
+                divRangee.className = "d-flex justify-content-center w-100";
+                
+                rangee.forEach(element => {
+                    if (element === 'C' || element === 'X') {
+                        const couloir = document.createElement('div');
+                        couloir.className = "seat seat-couloir";
+                        divRangee.appendChild(couloir);
+                    } else {
+                        const bouton = document.createElement('button');
+                        bouton.className = `seat ${siegesOccupes.includes(element) ? 'seat-occupe' : 'seat-dispo'}`;
+                        bouton.innerText = element;
+                        
+                        if(!siegesOccupes.includes(element)) {
+                            bouton.onclick = () => gererClicSiege(bouton, element);
+                        } else {
+                            bouton.disabled = true;
+                        }
+                        divRangee.appendChild(bouton);
+                    }
+                });
+                grille.appendChild(divRangee);
+            });
+        }
+
+        function gererClicSiege(bouton, numeroSiege) {
+            if(listeSiegesChoisis.includes(numeroSiege)) {
+                listeSiegesChoisis = listeSiegesChoisis.filter(s => s !== numeroSiege);
+                bouton.classList.remove('seat-selectionne');
+                bouton.classList.add('seat-dispo');
+            } else {
+                listeSiegesChoisis.push(numeroSiege);
+                bouton.classList.remove('seat-dispo');
+                bouton.classList.add('seat-selectionne');
+            }
+
+            if(listeSiegesChoisis.length > 0) {
+                document.getElementById('affichage-sieges-choisis').innerHTML = listeSiegesChoisis.map(s => `<span class="badge bg-warning text-dark me-1 fs-6">Place N°${s}</span>`).join('');
+            } else {
+                document.getElementById('affichage-sieges-choisis').innerText = "Aucun siège sélectionné. Cliquez sur les numéros verts.";
+            }
+
+            const coutCalculer = listeSiegesChoisis.length * tarifLigneActive;
+            document.getElementById('total-prix-vente').innerText = coutCalculer.toLocaleString() + " AR";
+        }
+
+        function annulerSelectionVente() {
+            document.getElementById('section-reservation-sieges').classList.add('d-none');
+            document.getElementById('bloc-vehicule').style.display = "none"; 
+            ligneIdSelectionnee = null;
+            listeSiegesChoisis = [];
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function validerEmettreBillet() {
+            const passager = document.getElementById('nom-passager').value.trim();
+            if(!passager) {
+                Swal.fire('Données manquantes', 'Veuillez inscrire le nom du voyageur sur le ticket.', 'warning');
+                return;
+            }
+            if(listeSiegesChoisis.length === 0) {
+                Swal.fire('Aucune place', 'Veuillez valider au moins une place verte sur le bus.', 'warning');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/reservations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ligneId: ligneIdSelectionnee,
+                        passager: passager,
+                        sieges: listeSiegesChoisis
+                    })
+                });
+
+                if(res.ok) {
+                    Swal.fire('Billet Émis !', 'L\'enregistrement a été sauvé dans le fichier comptable.', 'success');
+                    annulerSelectionVente();
+                    chargerCatalogueGuichet();
+                    chargerBilletsEmis();
+                } else {
+                    const err = await res.json();
+                    Swal.fire('Erreur technique', err.error, 'error');
+                }
+            } catch (err) { Swal.fire('Erreur', 'Le serveur n\'a pas répondu.', 'error'); }
+        }
+
+        let listeGlobaleBillets = []; // Stockage temporaire pour récupérer les prix
+
+        async function chargerBilletsEmis() {
+            try {
+                const res = await fetch('/api/billets');
+                listeGlobaleBillets = await res.json();
+                const tbody = document.getElementById('guichet-billets-tbody');
+                tbody.innerHTML = '';
+
+                if(listeGlobaleBillets.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Aucun passager enregistré.</td></tr>`;
+                    return;
+                }
+
+                [...listeGlobaleBillets].reverse().forEach(b => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong class="text-dark">${b.numero}</strong></td>
+                            <td class="text-capitalize">${b.passager}</td>
+                            <td><small><i class="fa-solid fa-route text-muted me-1"></i></small> ${b.axe}</td>
+                            <td><span class="badge bg-secondary text-white">Place N°${b.siege}</span></td>
+                            <td><span class="badge bg-success-subtle text-success"><i class="fa-solid fa-circle-check me-1"></i>${b.statut}</span></td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-dark me-1" onclick="imprimerBillet('${b.numero}')"><i class="fa-solid fa-print"></i> Ticket</button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="annulerBilletGuichet('${b.numero}')"><i class="fa-solid fa-trash-can"></i> Annuler</button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function annulerBilletGuichet(numero) {
+            const confirmation = await Swal.fire({
+                title: 'Annuler ce billet de transport ?',
+                text: "Cette place sera immédiatement libérée et réouverte pour la vente.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Oui, détruire',
+                cancelButtonText: 'Laisser actif'
+            });
+
+            if(confirmation.isConfirmed) {
+                try {
+                    const res = await fetch(`/api/reservations/${numero}`, { method: 'DELETE' });
+                    if(res.ok) {
+                        Swal.fire('Supprimé', 'Le billet a été supprimé.', 'success');
+                        chargerCatalogueGuichet();
+                        chargerBilletsEmis();
+                    } else {
+                        Swal.fire('Erreur', 'Impossible d\'annuler le billet.', 'error');
+                    }
+                } catch(err) { Swal.fire('Erreur', 'Le serveur n\'a pas répondu.', 'error'); }
+            }
+        }
+
+        // NOUVELLE LOGIQUE : Génère et n'imprime QUE le reçu au format ticket de caisse professionnel
+        function imprimerBillet(numero) {
+            const billet = listeGlobaleBillets.find(b => b.numero === numero);
+            if (!billet) {
+                Swal.fire('Erreur', 'Impossible de récupérer les détails du ticket.', 'error');
+                return;
+            }
+
+            // Récupération ou estimation du tarif de base de la ligne
+            const correspondanceLigne = catalogueLignes.find(l => l.destination === billet.axe);
+            const tarifAffichage = correspondanceLigne ? parseInt(correspondanceLigne.tarif).toLocaleString() : "50,000";
+
+            // Date courante pour la simulation d'encaissement direct
+            const dateImpression = new Date().toLocaleString('fr-FR');
+
+            // Création d'un document éphémère d'impression isolé
+            const fenetreImpression = window.open('', '_blank', 'width=400,height=600');
+            
+            fenetreImpression.document.write(`
+                <html>
+                <head>
+                    <title>Ticket_${numero}</title>
+                    <style>
+                        @page { size: 80px auto; margin: 0; }
+                        body { 
+                            font-family: 'Courier New', Courier, monospace; 
+                            width: 280px; 
+                            margin: 10px auto; 
+                            padding: 5px;
+                            font-size: 12px; 
+                            color: #000;
+                            line-height: 1.4;
+                        }
+                        .text-center { text-align: center; }
+                        .text-right { text-align: right; }
+                        .bold { font-weight: bold; }
+                        .header { font-size: 15px; margin-bottom: 4px; font-weight: bold; }
+                        .delimiter { border-top: 1px dashed #000; margin: 8px 0; }
+                        .info-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+                        .info-table td { padding: 3px 0; }
+                        .total-zone { font-size: 14px; margin-top: 10px; font-weight: bold; }
+                        .footer-msg { font-size: 10px; margin-top: 15px; font-style: italic; }
+                    </style>
+                </head>
+                <body>
+                    <div class="text-center header">COMPAGNIE CTVA YORICK</div>
+                    <div class="text-center">Axe National de Voyage</div>
+                    <div class="text-center">Antananarivo, Madagascar</div>
+                    
+                    <div class="delimiter"></div>
+                    
+                    <div><strong>TICKET N°:</strong> ${billet.numero}</div>
+                    <div><strong>Date émission:</strong> ${dateImpression}</div>
+                    <div><strong>Statut:</strong> Encaissé (${billet.statut})</div>
+                    
+                    <div class="delimiter"></div>
+                    
+                    <table class="info-table">
+                        <tr>
+                            <td class="bold">Passager :</td>
+                            <td class="text-right text-capitalize">${billet.passager}</td>
+                        </tr>
+                        <tr>
+                            <td class="bold">Trajet :</td>
+                            <td class="text-right">${billet.axe}</td>
+                        </tr>
+                        <tr>
+                            <td class="bold">N° Siège :</td>
+                            <td class="text-right bold" style="font-size: 14px;">PLACE N°${billet.siege}</td>
+                        </tr>
+                    </table>
+                    
+                    <div class="delimiter"></div>
+                    
+                    <table class="info-table total-zone">
+                        <tr>
+                            <td>NET À PAYER :</td>
+                            <td class="text-right">${tarifAffichage} AR</td>
+                        </tr>
+                    </table>
+                    
+                    <div class="delimiter"></div>
+                    
+                    <div class="text-center footer-msg">
+                        Merci pour votre confiance !<br>
+                        Bon voyage sur nos lignes nationales.<br>
+                        * Billet non remboursable *
+                    </div>
+
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                            setTimeout(function() { window.close(); }, 500);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+
+            fenetreImpression.document.close();
+        }
+    </script>
+</body>
+</html>

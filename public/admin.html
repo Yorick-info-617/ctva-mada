@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTVA Yorick - Direction Logistique</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; }
+        .navbar-custom { background-color: #1a252f; border-bottom: 4px solid #dc3545; padding: 15px 0; }
+        .navbar-brand { font-weight: 800; font-size: 1.7rem; color: #fff !important; }
+        .card-custom { border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: none; background: #fff; }
+        .card-header-dark { background-color: #2c3e50; color: #fff; border-radius: 12px 12px 0 0 !important; padding: 15px 20px; }
+        .auth-container { max-width: 420px; margin: 100px auto; }
+        .lock-icon { font-size: 3.5rem; color: #dc3545; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+    <!-- ZONE 1 : ÉCRAN DE CONNEXION SÉCURISÉ -->
+    <div id="section-login" class="container auth-container">
+        <div class="card card-custom p-4 text-center shadow-lg">
+            <div><i class="fa-solid fa-lock lock-icon"></i></div>
+            <h3 class="fw-bold text-dark m-0">CTVA Yorick Admin</h3>
+            <p class="text-muted small mt-1 mb-4">Accès réservé à la Direction Logistique</p>
+            
+            <form id="form-login">
+                <div class="mb-4 text-start">
+                    <label class="form-label fw-bold small text-secondary">Mot de passe de session</label>
+                    <input type="password" class="form-control form-control-lg text-center" id="admin-password" placeholder="Saisir le code..." required>
+                </div>
+                <button type="submit" class="btn btn-danger btn-lg w-100 fw-bold">Se connecter</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ZONE 2 : TABLEAU DE BORD DE GESTION DU RÉSEAU (MASQUÉ PAR DÉFAUT) -->
+    <div id="section-dashboard" class="d-none">
+        <nav class="navbar navbar-custom sticky-top">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center" href="#">
+                    <i class="fa-solid fa-bus text-warning me-2"></i> CTVA Yorick <span class="badge bg-danger ms-2 fs-6">Direction 💼</span>
+                </a>
+                <div class="ms-auto d-flex align-items-center">
+                    <!-- BOUTON DE RETOUR SÉCURISÉ QUI DÉTRUIT LA SESSION -->
+                    <button class="btn btn-outline-light btn-sm fw-bold me-2" onclick="quitterVersGuichet()">
+                        <i class="fa-solid fa-cash-register me-1"></i> Retour au Guichet
+                    </button>
+                    <button class="btn btn-danger btn-sm fw-bold" onclick="deconnecterAdmin()">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container my-5">
+            <div class="row g-4">
+                
+                <!-- FORMULAIRE DE CRÉATION DE LIGNE -->
+                <div class="col-lg-12">
+                    <div class="card card-custom shadow-sm">
+                        <div class="card-header-dark d-flex justify-content-between align-items-center">
+                            <h5 class="m-0 fw-bold"><i class="fa-solid fa-sliders text-warning me-2"></i> Logistique & Gestion du Réseau</h5>
+                            <span class="badge bg-warning text-dark fw-bold">Espace Administrateur</span>
+                        </div>
+                        <div class="card-body p-4" style="background-color: #2c3e50; color: white; border-radius: 0 0 12px 12px;">
+                            <h5 class="fw-bold text-warning mb-4"><i class="fa-solid fa-circle-plus me-1"></i> Ouvrir une nouvelle ligne nationale</h5>
+                            
+                            <form id="form-ajouter-ligne" class="row g-3 align-items-end">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold small">Destination / Trajet</label>
+                                    <select class="form-select bg-light text-dark fw-bold" id="ligne-destination" required onchange="calculerTarifAutomatique()">
+                                        <option value="" disabled selected>Choisir un axe routier...</option>
+                                        <option value="Antananarivo - Toamasina">Antananarivo - Toamasina</option>
+                                        <option value="Antananarivo - Mahajanga">Antananarivo - Mahajanga</option>
+                                        <option value="Antananarivo - Fianarantsoa">Antananarivo - Fianarantsoa</option>
+                                        <option value="Antananarivo - Toliara">Antananarivo - Toliara</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold small">Date de départ</label>
+                                    <input type="date" class="form-control bg-light text-dark fw-bold" id="ligne-date" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold small">Heure Fixe</label>
+                                    <input type="text" class="form-control text-center fw-bold text-muted" value="14:30" readonly style="background-color: #e2e8f0;">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label fw-bold small">Tarif Voyage (AR)</label>
+                                    <input type="text" class="form-control text-center fw-bold text-dark bg-secondary-subtle" id="ligne-tarif-affiche" placeholder="Tarif Auto" readonly>
+                                </div>
+                                <div class="col-md-1">
+                                    <label class="form-label fw-bold small">Places</label>
+                                    <input type="number" class="form-control text-center bg-light text-dark fw-bold" id="ligne-places" value="18" min="1" max="24" required>
+                                </div>
+                                <div class="col-12 text-end mt-4">
+                                    <button type="submit" class="btn btn-warning btn-lg text-dark fw-bold px-4"><i class="fa-solid fa-paper-plane me-1"></i> Ouvrir Ligne</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABLEAU DES LIGNES -->
+                <div class="col-lg-12">
+                    <div class="card card-custom p-4 shadow-sm">
+                        <h5 class="fw-bold text-dark mb-4"><i class="fa-solid fa-folder-open text-warning me-2"></i> Catalogue Actif des Lignes</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle m-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Trajet National</th>
+                                        <th>Date</th>
+                                        <th>Horaire</th>
+                                        <th>Tarif Standard</th>
+                                        <th>Places Dispos</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-lignes-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        // Vérification automatique au chargement initial
+        document.addEventListener('DOMContentLoaded', () => verifierEtatSession());
+
+        // ANTIDOTE POUR LA FLÈCHE DE RETOUR DU NAVIGATEUR
+        // S'exécute à chaque affichage de la page, même s'il provient de l'historique mis en cache
+        window.addEventListener('pageshow', function(event) {
+            verifierEtatSession();
+        });
+
+        const grillePrixMada = {
+            "Antananarivo - Toamasina": 50000,
+            "Antananarivo - Mahajanga": 60000,
+            "Antananarivo - Fianarantsoa": 70000,
+            "Antananarivo - Toliara": 80000
+        };
+
+        function calculerTarifAutomatique() {
+            const dest = document.getElementById('ligne-destination').value;
+            const prix = grillePrixMada[dest] || 30000;
+            document.getElementById('ligne-tarif-affiche').value = prix.toLocaleString() + " AR";
+        }
+
+        async function verifierEtatSession() {
+            try {
+                const res = await fetch('/api/admin/check');
+                const data = await res.json();
+                if (data.isAdmin) {
+                    basculerEcran(true);
+                    chargerLignesAdmin();
+                } else {
+                    basculerEcran(false);
+                }
+            } catch (err) { 
+                console.error(err);
+                basculerEcran(false);
+            }
+        }
+
+        function basculerEcran(estConnecte) {
+            if (estConnecte) {
+                document.getElementById('section-login').classList.add('d-none');
+                document.getElementById('section-dashboard').classList.remove('d-none');
+            } else {
+                document.getElementById('section-login').classList.remove('d-none');
+                document.getElementById('section-dashboard').classList.add('d-none');
+            }
+        }
+
+        // Connexion Admin
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const password = document.getElementById('admin-password').value;
+            
+            try {
+                const res = await fetch('/api/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password })
+                });
+
+                if (res.ok) {
+                    document.getElementById('form-login').reset();
+                    basculerEcran(true);
+                    chargerLignesAdmin();
+                } else {
+                    Swal.fire('Erreur', 'Mot de passe administrateur non valide.', 'error');
+                }
+            } catch (err) { console.error(err); }
+        });
+
+        // Déconnexion manuelle par le bouton d'extinction
+        async function deconnecterAdmin() {
+            await fetch('/api/admin/logout');
+            basculerEcran(false);
+        }
+
+        // FONCTION SPÉCIFIQUE DEMANDÉE POUR LE RETOUR AU GUICHET
+        async function quitterVersGuichet() {
+            try {
+                // 1. Appelle le serveur pour détruire immédiatement le cookie de session
+                await fetch('/api/admin/logout');
+                // 2. Repasse l'affichage local en mode verrouillé par précaution
+                basculerEcran(false);
+                // 3. Redirige vers la page d'accueil des ventes
+                window.location.href = "/index.html";
+            } catch (err) {
+                console.error("Erreur de déconnexion :", err);
+                window.location.href = "/index.html";
+            }
+        }
+
+        async function chargerLignesAdmin() {
+            try {
+                const res = await fetch('/api/lignes');
+                const lignes = await res.json();
+                const tbody = document.getElementById('admin-lignes-tbody');
+                tbody.innerHTML = '';
+
+                if (lignes.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Aucune ligne ouverte au catalogue.</td></tr>`;
+                    return;
+                }
+
+                lignes.forEach(l => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong class="text-warning-emphasis">${l.destination}</strong></td>
+                            <td>${l.date}</td>
+                            <td><span class="badge bg-light text-dark border">${l.heure}</span></td>
+                            <td><strong class="text-warning">${parseInt(l.tarif).toLocaleString()} AR</strong></td>
+                            <td><span class="fw-bold">${l.placesDisponibles}</span> / ${l.placesTotales}</td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-danger fw-bold" onclick="supprimerLigne('${l.id}')">
+                                    <i class="fa-solid fa-trash"></i> Retirer
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        document.getElementById('form-ajouter-ligne').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const destination = document.getElementById('ligne-destination').value;
+            const date = document.getElementById('ligne-date').value;
+            const places = document.getElementById('ligne-places').value;
+
+            try {
+                const res = await fetch('/api/lignes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ destination, date, places })
+                });
+
+                if (res.ok) {
+                    Swal.fire('Succès', 'Nouvelle ligne ouverte avec succès !', 'success');
+                    document.getElementById('form-ajouter-ligne').reset();
+                    document.getElementById('ligne-tarif-affiche').value = '';
+                    chargerLignesAdmin();
+                } else {
+                    Swal.fire('Erreur', 'Impossible de rajouter cette ligne nationale.', 'error');
+                }
+            } catch (err) { console.error(err); }
+        });
+
+        async function supprimerLigne(id) {
+            const confirmation = await Swal.fire({
+                title: 'Supprimer cet axe routier ?',
+                text: "Cela annulera également tous les billets rattachés à cette ligne dans donnees.json.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Oui, retirer',
+                cancelButtonText: 'Conserver'
+            });
+
+            if (confirmation.isConfirmed) {
+                try {
+                    const res = await fetch(`/api/lignes/${id}`, { method: 'DELETE' });
+                    if (res.ok) {
+                        Swal.fire('Retirée !', 'La ligne a bien été supprimée.', 'success');
+                        chargerLignesAdmin();
+                    }
+                } catch (err) { console.error(err); }
+            }
+        }
+    </script>
+</body>
+</html>
